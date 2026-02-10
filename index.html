@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Water Drop Dash</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: #0b1320;
+      color: #e9eef8;
+      display: flex;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: min(900px, 100%);
+      display: grid;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 14px;
+    }
+
+    .title h1 {
+      font-size: 18px;
+      margin: 0 0 2px 0;
+      letter-spacing: 0.2px;
+    }
+
+    .title p {
+      margin: 0;
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.10);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      background: #ffd35a;
+      color: #1b1b1b;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .message {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .game {
+      position: relative;
+      width: 100%;
+      height: min(70vh, 520px);
+      border-radius: 18px;
+      overflow: hidden;
+      background: radial-gradient(1200px 500px at 50% -20%, rgba(255,255,255,0.14), transparent),
+                  linear-gradient(180deg, rgba(16, 39, 77, 0.8), rgba(9, 14, 26, 0.9));
+      border: 1px solid rgba(255,255,255,0.10);
+      touch-action: manipulation; /* helps tapping on mobile */
+    }
+
+    .ground {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 40px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.00), rgba(255,255,255,0.10));
+      border-top: 1px solid rgba(255,255,255,0.10);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    .drop {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      user-select: none;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.35);
+    }
+
+    .drop.clean {
+      background: rgba(78, 195, 255, 0.95);
+      border: 2px solid rgba(255,255,255,0.5);
+    }
+
+    .drop.bad {
+      background: rgba(255, 92, 92, 0.95);
+      border: 2px solid rgba(255,255,255,0.35);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(0,0,0,0.45);
+      padding: 18px;
+    }
+
+    .card {
+      width: min(520px, 92%);
+      background: rgba(10, 14, 26, 0.9);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 18px;
+    }
+
+    .card p {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      opacity: 0.9;
+      line-height: 1.35;
+    }
+
+    .cta {
+      margin-top: 10px;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    .tiny {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title">
+        <h1>Water Drop Dash</h1>
+        <p>Tap clean drops 💧. Avoid pollutants ☣️. Collect as many as you can!</p>
+      </div>
+      <div class="stats">
+        <div class="pill">Score: <span id="score">0</span></div>
+        <div class="pill">Lives: <span id="lives">3</span></div>
+        <div class="pill">Time: <span id="time">30</span>s</div>
+        <div class="pill">Streak: <span id="streak">0</span></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="message" id="message">Press Start to begin!</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button id="startBtn">Start</button>
+        <button id="replayBtn" disabled>Replay</button>
+      </div>
+    </div>
+
+    <div class="game" id="game">
+      <div class="ground">— ground —</div>
+
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <h2>Catch Clean Water 💧</h2>
+          <p>
+            Tap/click the <b>blue</b> drops to score points.<br />
+            Don’t tap the <b>red</b> polluted drops — they cost a life.
+          </p>
+          <p class="tiny">
+            Optional story tie-in: “Every drop counts — clean water changes everything.”
+          </p>
+          <button id="overlayStart">Start Game</button>
+          <div class="cta">
+            Learn more about charity: water’s mission at <span class="tiny">charitywater.org</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tiny" style="text-align:center; opacity:0.7;">
+      Beginner tip: tweak spawn rate, bad-drop chance, and fall speed in the JS settings.
+    </div>
+  </div>
+
+  <script>
+    // ====== SETTINGS (easy knobs) ======
+    const GAME_SECONDS = 30;
+    const START_LIVES = 3;
+    const SPAWN_EVERY_MS = 650;      // lower = more drops
+    const BAD_DROP_CHANCE = 0.22;    // 0.22 = 22% bad drops
+    const BASE_FALL_SPEED = 1.7;     // higher = faster falling
+    const SPEED_RAMP_EVERY_SEC = 10; // every 10s, increase speed
+    const SPEED_RAMP_AMOUNT = 0.35;  // how much speed increases
+
+    // ====== STATE ======
+    const gameEl = document.getElementById("game");
+    const overlayEl = document.getElementById("overlay");
+
+    const scoreEl = document.getElementById("score");
+    const livesEl = document.getElementById("lives");
+    const timeEl = document.getElementById("time");
+    const streakEl = document.getElementById("streak");
+    const msgEl = document.getElementById("message");
+
+    const startBtn = document.getElementById("startBtn");
+    const replayBtn = document.getElementById("replayBtn");
+    const overlayStartBtn = document.getElementById("overlayStart");
+
+    let score = 0;
+    let lives = START_LIVES;
+    let timeLeft = GAME_SECONDS;
+    let streak = 0;
+
+    let running = false;
+    let spawnTimer = null;
+    let countdownTimer = null;
+    let animationId = null;
+
+    const drops = new Set();
+
+    // Helper: keep messages short and fun
+    function setMessage(text) {
+      msgEl.textContent = text;
+    }
+
+    function updateUI() {
+      scoreEl.textContent = score;
+      livesEl.textContent = lives;
+      timeEl.textContent = timeLeft;
+      streakEl.textContent = streak;
+    }
+
+    function clearDrops() {
+      for (const d of drops) {
+        d.el.remove();
+      }
+      drops.clear();
+    }
+
+    function rand(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function gameRect() {
+      return gameEl.getBoundingClientRect();
+    }
+
+    function currentFallSpeed() {
+      // ramps up over time to make it harder
+      const elapsed = GAME_SECONDS - timeLeft;
+      const ramps = Math.floor(elapsed / SPEED_RAMP_EVERY_SEC);
+      return BASE_FALL_SPEED + ramps * SPEED_RAMP_AMOUNT;
+    }
+
+    function spawnDrop() {
+      const rect = gameRect();
+      const isBad = Math.random() < BAD_DROP_CHANCE;
+
+      const drop = document.createElement("div");
+      drop.className = "drop " + (isBad ? "bad" : "clean");
+      drop.textContent = isBad ? "☣️" : "💧";
+
+      // Spawn within game area (avoid edges)
+      const x = rand(24, rect.width - 24);
+      const y = 10;
+
+      // Drop state
+      const dropObj = {
+        el: drop,
+        x,
+        y,
+        isBad,
+        removed: false
+      };
+
+      // Position it
+      drop.style.left = x + "px";
+      drop.style.top = y + "px";
+
+      // Tap/click handler
+      drop.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (!running || dropObj.removed) return;
+
+        dropObj.removed = true;
+        drop.remove();
+        drops.delete(dropObj);
+
+        if (dropObj.isBad) {
+          lives -= 1;
+          streak = 0;
+          setMessage("Pollution hit! -1 life ☣️");
+          if (lives <= 0) endGame(false);
+        } else {
+          score += 1;
+          streak += 1;
+
+          if (streak > 0 && streak % 5 === 0) {
+            setMessage(`Streak x${streak}! Keep it flowing 💧💧`);
+          } else {
+            setMessage("+1 Clean Water! 💧");
+          }
+        }
+        updateUI();
+      });
+
+      // Add to DOM + tracking
+      gameEl.appendChild(drop);
+      drops.add(dropObj);
+    }
+
+    function tick() {
+      if (!running) return;
+
+      const rect = gameRect();
+      const speed = currentFallSpeed();
+
+      for (const d of Array.from(drops)) {
+        if (d.removed) continue;
+
+        d.y += speed;
+        d.el.style.top = d.y + "px";
+
+        // Hit "ground" (bottom area)
+        const groundY = rect.height - 40;
+
+        if (d.y >= groundY) {
+          d.removed = true;
+          d.el.remove();
+          drops.delete(d);
+
+          // Missed logic
+          if (!d.isBad) {
+            // missed a clean drop = small penalty (optional)
+            score = Math.max(0, score - 1);
+            streak = 0;
+            setMessage("Missed a clean drop — try again! 😅");
+            updateUI();
+          } else {
+            // missed a bad drop = good! (no penalty)
+            setMessage("Nice—avoided pollution 👍");
+          }
+        }
+      }
+
+      animationId = requestAnimationFrame(tick);
+    }
+
+    function startGame() {
+      if (running) return;
+
+      // Reset state
+      score = 0;
+      lives = START_LIVES;
+      timeLeft = GAME_SECONDS;
+      streak = 0;
+
+      updateUI();
+      setMessage("Go! Tap the clean drops 💧");
+      clearDrops();
+
+      running = true;
+      startBtn.disabled = true;
+      replayBtn.disabled = true;
+      overlayEl.style.display = "none";
+
+      // Spawn drops on a timer
+      spawnTimer = setInterval(spawnDrop, SPAWN_EVERY_MS);
+
+      // Countdown timer
+      countdownTimer = setInterval(() => {
+        timeLeft -= 1;
+        timeEl.textContent = timeLeft;
+
+        if (timeLeft === 10) setMessage("10 seconds! Finish strong 💪");
+        if (timeLeft <= 0) endGame(true);
+      }, 1000);
+
+      // Animation loop
+      animationId = requestAnimationFrame(tick);
+    }
+
+    function endGame(timeUp) {
+      if (!running) return;
+      running = false;
+
+      clearInterval(spawnTimer);
+      clearInterval(countdownTimer);
+      cancelAnimationFrame(animationId);
+
+      startBtn.disabled = false;
+      replayBtn.disabled = false;
+
+      // Show a simple end overlay
+      overlayEl.style.display = "grid";
+      overlayEl.querySelector(".card h2").textContent =
+        timeUp ? "Time’s Up! ⏱️" : "Game Over 💥";
+
+      overlayEl.querySelector(".card p").innerHTML =
+        `Final Score: <b>${score}</b><br/>` +
+        (timeUp
+          ? "Every drop counts — clean water changes lives."
+          : "Pollution slowed you down — try again and beat your score!");
+
+      overlayEl.querySelector(".tiny").textContent =
+        "Want to connect this game to impact? Add a link/button to donate or learn more.";
+
+      setMessage("Press Replay to go again!");
+    }
+
+    function replayGame() {
+      // Replay is just start again with a clean slate
+      startGame();
+    }
+
+    // Buttons
+    startBtn.addEventListener("click", startGame);
+    replayBtn.addEventListener("click", replayGame);
+    overlayStartBtn.addEventListener("click", startGame);
+
+    // Initial UI
+    updateUI();
+  </script>
+</body>
+</html>
